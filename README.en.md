@@ -148,7 +148,7 @@ Features under development are not included in the supported feature set.
 | Feature | Component / Implementation | Status | Scope and limitations |
 |---|---|---|---|
 | Wi-Fi | WCN7860 / ath12k | ✅ | Networking, automatic connection at boot and data transfers work. Transmit power follows the firmware and active regulatory domain. Packages keep the radio in world domain `00`. 5 GHz uses passive scanning and cannot host a hotspot. Changing the country code while associated can crash the WLAN firmware; do not do so. |
-| Bluetooth | WCN7860 / BlueZ | ✅ | The Bluetooth controller, scanning and device connections work. |
+| Bluetooth | WCN7860 / BlueZ | ✅ | The Bluetooth controller, scanning and device connections work, with the stock Bluetooth firmware and RF parameters. |
 | USB device mode | USB-C / NCM | 🟡 | USB networking works. Some unplug/replug cycles require a reboot to restore the connection. |
 | USB host peripherals | HID, storage, network and digital audio | ✅ | USB drives connected directly through a USB-C to USB-A adapter receive power from the tablet and can be recognized and mounted. A mouse connected through a dock works without external PD power. |
 | USB storage formats | UAS, exFAT and NTFS3 | ✅ | exFAT and NTFS3 support reading, writing and Chinese filenames. NTFS USB drives mount automatically on the desktop. USB optical drives read ISO 9660, Joliet and UDF. |
@@ -185,18 +185,18 @@ Features under development are not included in the supported feature set.
 | RTC | Qualcomm PMIC RTC | ✅ | Time read/write works. A forced reset loses the RTC time; it is set again once online. Certificate time checks do not block initial synchronization, and networks blocking authenticated time (NTS) use their own time server. Synchronized time is written back to the RTC and survives a normal restart. |
 | Snap applications | AppArmor / snapd / GPU content provider | 🟡 | Shared Adreno 830 graphics runtime; strict confinement remains affected by snapd feature detection. |
 | Android applications | Waydroid | 🟡 | Applications and networking with Adreno 830 hardware rendering; Android Data Saver is unavailable. [Installation](docs/WAYDROID.en.md). |
-| Virtual machines | Gunyah / GunyahVM 1.1.0 | ✅ | Preinstalled virtual machine manager for ARM64 Linux guests. |
+| Virtual machines | Gunyah / GunyahVM | ✅ | Preinstalled virtual machine manager for ARM64 Linux guests. |
 | Hardware monitoring | Resources | ✅ | CPU, GPU and battery telemetry, with available temperature sensors. |
 
 ## Use and Maintenance
 
 Open Software Updater, or run `sudo apt update && sudo apt full-upgrade`. Restart after a kernel update.
 
-On an existing installation, run these commands once on the tablet, then restart.
+Only on an older release that has never used the APT archive (v0.11.0 or earlier), run these commands once on the tablet, then restart; a system already on the archive just runs `sudo apt update && sudo apt full-upgrade`.
 
 ```sh
-wget -O erhai-archive-keyring_1.1_all.deb https://github.com/yzddmr6/onepluspad-2pro-mainline/releases/download/apt/erhai-archive-keyring_1.1_all.deb
-sudo apt install ./erhai-archive-keyring_1.1_all.deb
+wget -O erhai-archive-keyring_1.2_all.deb https://github.com/yzddmr6/onepluspad-2pro-mainline/releases/download/apt/erhai-archive-keyring_1.2_all.deb
+sudo apt install ./erhai-archive-keyring_1.2_all.deb
 sudo apt update && sudo apt full-upgrade
 ```
 
@@ -207,8 +207,8 @@ The base system comes from the official Ubuntu Desktop image. Device support is
 delivered as separate `erhai-*` packages; Ubuntu packages remain managed by APT.
 Firefox comes from Mozilla's APT repository (`erhai-firefox`) instead of the
 snap, so that it renders with the device graphics driver and updates through APT.
-The display-power adapter currently targets GNOME Settings Daemon 50; desktop
-major-version upgrades need compatibility checks.
+Some GNOME components carry device patches; desktop major-version upgrades
+need compatibility checks.
 
 For problem reports, include the model, firmware and package versions,
 reproduction steps and relevant logs. Remove credentials, serial numbers and
@@ -219,7 +219,7 @@ personal information before sharing. Use the channels above for discussion.
 | Repository | Owns |
 |---|---|
 | [onepluspad-2pro-mainline](https://github.com/yzddmr6/onepluspad-2pro-mainline) | Device packages, userspace integration, build tools and documentation |
-| [linux-sm8750-erhai](https://github.com/yzddmr6/linux-sm8750-erhai) | Linux kernel source, drivers, device trees and kernel configuration |
+| [linux-sm8750](https://github.com/yzddmr6/linux-sm8750) | Linux kernel source, drivers, device trees and kernel configuration |
 
 The kernel revision used for builds is recorded in [kernel/source.json](kernel/source.json).
 See the [build guide](docs/BUILD.en.md) and [contribution guide](CONTRIBUTING.md).

@@ -17,7 +17,7 @@ m4 and alsa-utils; each graphics/sensor build has its own pinned dependencies.
 The kernel checkout must contain the project commit recorded in
 [`kernel/source.json`](../kernel/source.json). The `upstream` URL there identifies
 Linux stable; it does not contain this tablet's patches. The device kernel is
-maintained in [linux-sm8750-erhai](https://github.com/yzddmr6/linux-sm8750-erhai).
+maintained in [linux-sm8750](https://github.com/yzddmr6/linux-sm8750).
 Place the matching checkout
 at `kernel/linux` under this checkout, or set `ERHAI_WORKSPACE` to a workspace
 containing `kernel/linux`. Do not substitute an unmodified upstream kernel.
@@ -27,7 +27,7 @@ Use Git checkouts so the build can record the source revisions:
 ```sh
 git clone https://github.com/yzddmr6/onepluspad-2pro-mainline.git
 cd onepluspad-2pro-mainline
-git clone --filter=blob:none https://github.com/yzddmr6/linux-sm8750-erhai.git kernel/linux
+git clone --filter=blob:none https://github.com/yzddmr6/linux-sm8750.git kernel/linux
 kernel_commit=$(python3 -c 'import json; print(json.load(open("kernel/source.json"))["kernel"]["commit"])')
 git -C kernel/linux checkout "$kernel_commit"
 ```
@@ -164,7 +164,7 @@ watchdog from a boot that never reached the service.
 ## Device packages
 
 The installed system is Canonical's Ubuntu, unpacked as it ships. The
-functional device layer is packaged separately. The GNOME display-power adapter targets Settings Daemon 50; diagnostics are a separate optional package.
+functional device layer is packaged separately; diagnostics are a separate optional package.
 
 `RELEASE_VERSION` is the GitHub release tag without its `v` prefix, supplied by the release process. It is required when building device support and is written to `/usr/share/mainline-release/version` for desktop update notifications, independently of the component counter in `packaging/VERSION`.
 
@@ -187,7 +187,6 @@ python3 tools/build-debs.py --release-version "$RELEASE_VERSION" --output out/de
 | `erhai-kernel-image-<release>` | matching signed boot images and configured modules; installation only populates files and runs `depmod`, allowing RAM validation before selection |
 | `erhai-firmware` | the firmware closure the mainline drivers ask for and the distribution does not ship under those names |
 | `erhai-audio` | the board AudioReach topology and UCM for the internal microphones; DisplayPort playback follows connector availability, and internal speakers are enabled by default with a persistent opt-out (see [daily-use policies](DAILY.en.md)) |
-| `erhai-display-power` | the backlight power service, its socket and the GNOME 50 display-power adapter; it requires the kernel's single led-backlight device |
 | `erhai-debug` (optional) | USB DHCP and key-only SSH for the development boot profile. Provision a host public key as described in the installation guide. |
 | `erhai-device` | a metapackage depending on the required device packages |
 
@@ -326,7 +325,7 @@ for deb in out/app-dependencies/*.deb; do
   args+=(--dependency-deb "$deb")
 done
 python3 tools/build-desktop-rootfs.py --layers "${ERHAI_WORKSPACE:-$PWD}/cache/ubuntu-desktop/casper" \
-  --device-deb out/archive-debs/erhai-archive-keyring_1.1_all.deb --output out/desktop-root "${args[@]}"
+  --device-deb out/archive-debs/erhai-archive-keyring_1.2_all.deb --output out/desktop-root "${args[@]}"
 ```
 
 Record the selected project package versions in `packaging/desktop-packages.json` before building the desktop metapackage. Build the other components first. Use a minimum version (`>=`) for GunyahVM and its two Casilda packages so they can update independently. Other project packages use exact versions.
@@ -400,7 +399,7 @@ python3 tools/package-mesa.py --shared-package <piano-mesa.deb> \
   --output out/host-mesa-release
 ```
 
-Build the archive bootstrap with `./tools/build-archive-debs.sh out/archive-debs`. Pass `out/archive-debs/erhai-archive-keyring_1.1_all.deb` to the root image builder with `--device-deb` along with the selected project runtime packages.
+Build the archive bootstrap with `./tools/build-archive-debs.sh out/archive-debs`. Pass `out/archive-debs/erhai-archive-keyring_1.2_all.deb` to the root image builder with `--device-deb` along with the selected project runtime packages.
 
 ## NPU runtime and offline demonstration
 

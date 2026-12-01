@@ -117,8 +117,8 @@ MANIFEST = PACKAGING / 'firmware-manifest.json'
 VERSION_FILE = PACKAGING / 'VERSION'
 MAINTAINER = 'yzddmr6 <46088090+yzddmr6@users.noreply.github.com>'
 DEBIAN_SCRIPTS = ('preinst', 'postinst', 'prerm', 'postrm')
-PACKAGES = ('erhai-display-power', 'erhai-device-support', 'erhai-firmware', 'erhai-audio',
-            'erhai-firefox', 'erhai-release-notifier', 'erhai-settings', 'erhai-kernel', 'erhai-debug', 'erhai-device',
+PACKAGES = ('erhai-device-support', 'erhai-firmware', 'erhai-audio',
+            'erhai-firefox', 'erhai-release-notifier', 'erhai-display-power', 'erhai-settings', 'erhai-kernel', 'erhai-debug', 'erhai-device',
             'erhai-snap-graphics', 'erhai-apps')
 PARTS = ('boot', 'init_boot', 'vendor_boot')
 SWITCHER_PROGRAMS = ('switch-common.sh', 'erhai-switch', 'erhai-switch-install-ubuntu-images')
@@ -469,16 +469,6 @@ def stage_device_support(root):
     (root / 'var/lib/erhai/switch').mkdir(parents=True, exist_ok=True)
 
 
-def stage_display_power(root):
-    copy_tree(PACKAGING / 'erhai-display-power/tree', root)
-    target = root / 'usr/lib/aarch64-linux-gnu/erhai/gsd-backlight-compat.so'
-    target.parent.mkdir(parents=True, exist_ok=True)
-    run(['aarch64-linux-gnu-gcc', '-std=c11', '-D_GNU_SOURCE', '-O2', '-Wall',
-         '-Wextra', '-Werror', '-shared', '-fPIC', '-Wl,-z,relro,-z,now',
-         '-Wl,-z,defs', '-o', str(target),
-         str(PACKAGING / 'erhai-display-power/gsd-backlight-compat.c')])
-
-
 def stage_firmware(root, manifest, firmware_tree=None):
     """Copy the closure out of the tree, verifying every file on the way in."""
     base = root / 'usr/lib/firmware'
@@ -811,6 +801,25 @@ def checked_sink_layout(path, wanted, in_vendor_boot=False):
         die(f'{path}: {error}')
 
 
+def keeps_boot_voltages(kernel_out, build):
+    """Whether the built kernel reports a regulator voltage the bootloader left instead of replaying it.
+
+    A boot entry that keeps the ABL display hands Linux LDO12B at 1900 mV. The RPMh regulator ops
+    that read the vote back through get_voltage_sel() round it up to the 1904 mV step and send that
+    with the first enable, which resets the tablet; the get_voltage() form reports 1900 mV and sends
+    nothing until Linux asks. Decided from the built System.map, so a source without that driver
+    change never claims it.
+    """
+    config = set((Path(kernel_out) / '.config').read_text().splitlines())
+    system_map = Path(kernel_out) / 'System.map'
+    if sha256_file(system_map) != build['module_metadata']['System.map']:
+        die('System.map does not match the kernel build')
+    symbols = {line.split()[2] for line in system_map.read_text().splitlines() if line.count(' ') >= 2}
+    return ('CONFIG_REGULATOR_QCOM_RPMH=y' in config
+            and 'rpmh_regulator_vrm_get_voltage' in symbols
+            and 'rpmh_regulator_vrm_get_voltage_sel' not in symbols)
+
+
 def build_triplet(args, work):
     """Kernel Image + ABL device tree + initramfs -> a signed boot triplet."""
     if args.triplet_signed:
@@ -892,6 +901,9 @@ def stage_kernel(root, args, work, release):
         'cmdline': cmdline,
         'debug_channel': bool(cmdline and 'erhai.debug=1' in cmdline),
         'abl_sink_layout': layout,
+        # Read by other boot entries that keep the ABL display (installed as kernel.json in
+        # the switcher's store): only a kernel with this set survives that handover.
+        'abl_display_handover': keeps_boot_voltages(args.kernel_out, build),
         'kernel_modules': {'count': module_meta['module_count'],
                            'vermagic': module_meta['vermagic'],
                            'manifest_sha256': sha256_file(module_record)},
@@ -1147,11 +1159,9 @@ def main():
                 release_file = root / 'usr/share/mainline-release/version'
                 release_file.parent.mkdir(parents=True, exist_ok=True)
                 release_file.write_text(args.release_version + '\n')
-            elif package == 'erhai-release-notifier':
+            elif package in ('erhai-release-notifier', 'erhai-display-power'):
                 install_file(PACKAGING / package / 'copyright',
                              root / 'usr/share/doc' / package / 'copyright', 0o644)
-            elif package == 'erhai-display-power':
-                stage_display_power(root)
             elif package in ('erhai-debug', 'erhai-firefox', 'erhai-snap-graphics', 'erhai-apps'):
                 copy_tree(PACKAGING / package / 'tree', root)
                 if package == 'erhai-apps':
@@ -1213,7 +1223,7 @@ def main():
         epoch = source_date_epoch(args.kernel_out if kernel_meta else None)
         built = []
         for package in roots:
-            architecture = 'arm64' if package in ('erhai-kernel', 'erhai-device', 'erhai-display-power', 'erhai-settings', 'erhai-snap-graphics', image_package) else 'all'
+            architecture = 'arm64' if package in ('erhai-kernel', 'erhai-device', 'erhai-settings', 'erhai-snap-graphics', image_package) else 'all'
             write_control(roots[package], package, version, controls[package])
             built.append(pack(roots[package], package, version, architecture, out_dir, epoch))
 

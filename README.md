@@ -135,7 +135,7 @@
 | 功能 | 器件 / 实现 | 状态 | 范围与限制 |
 |---|---|---|---|
 | Wi-Fi | WCN7860 / ath12k | ✅ | 联网、开机自动连接与数据传输可用；发射功率由固件和当前监管域决定，设备包保持 world `00` 监管域。5 GHz 仅被动扫描，无法开 5 GHz 热点。在关联状态下修改国家码可能导致 WLAN 固件崩溃，请勿这样操作。 |
-| 蓝牙 | WCN7860 / BlueZ | ✅ | 蓝牙控制器、扫描与设备连接可用。 |
+| 蓝牙 | WCN7860 / BlueZ | ✅ | 蓝牙控制器、扫描与设备连接可用，使用原厂蓝牙固件和射频参数。 |
 | USB 设备模式 | USB-C / NCM | 🟡 | USB 网络通信可用；部分插拔后要重启才恢复连接。 |
 | USB 主机外设 | 键鼠、存储、网卡、数字音频 | ✅ | 经 USB-C 转 USB-A 转接头直连的 U 盘由平板供电，可识别并挂载；通过扩展坞连接鼠标无需外接 PD 电源。 |
 | USB 存储格式 | UAS、exFAT、NTFS3 | ✅ | 支持 exFAT 与 NTFS3 读写及中文文件名，NTFS U 盘可在桌面自动挂载。 USB 光驱可读 ISO 9660、Joliet 和 UDF。 |
@@ -172,18 +172,18 @@
 | RTC | Qualcomm PMIC RTC | ✅ | 支持时间读写。强制复位后 RTC 时间会丢失，联网后自动重新校准：证书时间检查不会阻止校时，网络拦截加密校时（NTS）时改用网络自带的时间源。校准后写回 RTC，普通重启后时间保持正确。 |
 | Snap 应用 | AppArmor / snapd / 图形运行库 | 🟡 | 共用 Adreno 830 图形运行库；strict 隔离仍受 snapd 能力检测问题影响。 |
 | Android 应用 | Waydroid | 🟡 | Adreno 830 硬件渲染、应用和联网；Android“省流量”不可用。见[安装指南](docs/WAYDROID.md)。 |
-| 虚拟机 | Gunyah / GunyahVM 1.1.0 | ✅ | 预装虚拟机管理器，运行 ARM64 Linux 客体。 |
+| 虚拟机 | Gunyah / GunyahVM | ✅ | 预装虚拟机管理器，运行 ARM64 Linux 客体。 |
 | 硬件监控 | Resources | ✅ | 显示 CPU、GPU、电池与可用温度传感器。 |
 
 ## 使用与维护
 
 打开 Ubuntu「软件更新器」，或运行 `sudo apt update && sudo apt full-upgrade`。内核更新后重启。
 
-旧版用户首次接入时，在平板上运行下面三行，然后重启。
+只在还没接入过 APT 源的旧版（v0.11.0 及更早）上运行下面三行，然后重启；已经接入的系统直接运行 `sudo apt update && sudo apt full-upgrade`。
 
 ```sh
-wget -O erhai-archive-keyring_1.1_all.deb https://github.com/yzddmr6/onepluspad-2pro-mainline/releases/download/apt/erhai-archive-keyring_1.1_all.deb
-sudo apt install ./erhai-archive-keyring_1.1_all.deb
+wget -O erhai-archive-keyring_1.2_all.deb https://github.com/yzddmr6/onepluspad-2pro-mainline/releases/download/apt/erhai-archive-keyring_1.2_all.deb
+sudo apt install ./erhai-archive-keyring_1.2_all.deb
 sudo apt update && sudo apt full-upgrade
 ```
 
@@ -192,8 +192,8 @@ sudo apt update && sudo apt full-upgrade
 
 基础系统来自官方 Ubuntu Desktop，设备适配通过独立的 `erhai-*` 软件包交付，Ubuntu
 软件包继续由 APT 管理。Firefox 从 Mozilla 官方 APT 源安装（`erhai-firefox`），不使用 Snap，
-以便使用设备图形驱动，并经 APT 更新。当前显示电源适配针对 GNOME Settings Daemon 50，桌面大版本
-升级需先核对兼容性。
+以便使用设备图形驱动，并经 APT 更新。部分 GNOME 组件带有设备补丁，桌面大版本升级需先核对
+兼容性。
 
 反馈问题时，请提供型号、固件与软件包版本、复现步骤及相关日志。分享前删除凭据、
 序列号和个人信息；使用交流可通过顶部的公众号与小红书进行。
@@ -203,7 +203,7 @@ sudo apt update && sudo apt full-upgrade
 | 仓库 | 内容 |
 |---|---|
 | [onepluspad-2pro-mainline](https://github.com/yzddmr6/onepluspad-2pro-mainline) | 设备包、用户态适配、构建工具与文档 |
-| [linux-sm8750-erhai](https://github.com/yzddmr6/linux-sm8750-erhai) | Linux 内核源码、驱动、设备树与内核配置 |
+| [linux-sm8750](https://github.com/yzddmr6/linux-sm8750) | Linux 内核源码、驱动、设备树与内核配置 |
 
 构建使用的内核提交记录在 [kernel/source.json](kernel/source.json)。
 构建步骤见[构建指南](docs/BUILD.md)，提交与反馈方式见[参与贡献](CONTRIBUTING.md)。

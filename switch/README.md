@@ -76,6 +76,18 @@ store rotation; `meta.json` records the deployment. Kernel retention reads the
 former. Restoring an archived set through the image installer preserves that
 identity before moving the source directory.
 
+Another boot entry that shares the slot with Ubuntu, such as a boot selector in
+front of Linux, follows kernel updates through `/usr/lib/erhai/switch/ubuntu-set.d/`.
+The image installer runs each executable there with the staged set and the
+source, after `kernel.json` and `meta.json` are written and before anything
+rotates. A hook may replace `boot.img` together with its `SHA256SUMS` line;
+if it fails, or leaves an image that does not match `SHA256SUMS`, the store
+and the slot stay as they were. `ERHAI_SWITCH_ACTIVATE=0` tells it that the
+set is being assembled into an image and `/dev` is not this tablet's.
+`kernel.json` has `"abl_display_handover": true` when the kernel keeps the
+regulator voltages the bootloader left, which an entry that keeps the
+bootloader's display needs.
+
 ## Build the Android module
 
 From the project root, run `python3 tools/package-switch.py`. Install the resulting

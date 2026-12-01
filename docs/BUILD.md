@@ -3,7 +3,7 @@
 [English](BUILD.en.md) · [项目首页](../README.md)
 
 在 Linux 主机上构建内核、设备包与 Ubuntu 根系统。内核源码由
-[linux-sm8750-erhai](https://github.com/yzddmr6/linux-sm8750-erhai) 单独维护，
+[linux-sm8750](https://github.com/yzddmr6/linux-sm8750) 单独维护，
 必须使用输入清单指定的项目提交和原始输入。
 
 ## 主机与源码
@@ -17,7 +17,7 @@ OpenSSL/ELF 开发头文件与 kmod；ccache 可选。音频构建另需 m4 和 
 ```sh
 git clone https://github.com/yzddmr6/onepluspad-2pro-mainline.git
 cd onepluspad-2pro-mainline
-git clone --filter=blob:none https://github.com/yzddmr6/linux-sm8750-erhai.git kernel/linux
+git clone --filter=blob:none https://github.com/yzddmr6/linux-sm8750.git kernel/linux
 kernel_commit=$(python3 -c 'import json; print(json.load(open("kernel/source.json"))["kernel"]["commit"])')
 git -C kernel/linux checkout "$kernel_commit"
 ```
@@ -105,7 +105,7 @@ NCM 构建还需要 `ROOT_FSCK_ROOT` 指向本次产品构建所用、已校验�
 同一个软件包名、版本和架构必须对应相同字节。复现发布包时使用包内记录的构建输入；
 文档或来源元数据更新若会改变包内容，须使用新的组件版本，不能重打同号包。
 
-设备内容分为内核、固件、音频、显示电源、设备支持和可选调试包，分别更新。
+设备内容分为内核、固件、音频、设备支持和可选调试包，分别更新。
 `erhai-kernel` 选择器精确依赖匹配的版本化镜像/模块包；音频和固件不要求所有包版本相同。
 
 `tools/build-debs.py --help` 列出构建参数。AOSP avbtool 已由输入准备器提供；
@@ -177,7 +177,7 @@ for deb in out/app-dependencies/*.deb; do
   args+=(--dependency-deb "$deb")
 done
 python3 tools/build-desktop-rootfs.py --layers "${ERHAI_WORKSPACE:-$PWD}/cache/ubuntu-desktop/casper" \
-  --device-deb out/archive-debs/erhai-archive-keyring_1.1_all.deb --output out/desktop-root "${args[@]}"
+  --device-deb out/archive-debs/erhai-archive-keyring_1.2_all.deb --output out/desktop-root "${args[@]}"
 ```
 
 先构建组件，将本版默认安装的项目包版本写入 `packaging/desktop-packages.json`，最后构建桌面元包。 GunyahVM 和两个 Casilda 包填写最低版本（`>=`），支持单独更新。其余项目包填写精确版本。
@@ -223,7 +223,7 @@ python3 tools/package-mesa.py --shared-package <piano-mesa.deb> \
   --output out/host-mesa-release
 ```
 
-用 `./tools/build-archive-debs.sh out/archive-debs` 构建源配置包。构建根镜像时，通过 `--device-deb` 传入 `out/archive-debs/erhai-archive-keyring_1.1_all.deb` 和所需项目运行时包。
+用 `./tools/build-archive-debs.sh out/archive-debs` 构建源配置包。构建根镜像时，通过 `--device-deb` 传入 `out/archive-debs/erhai-archive-keyring_1.2_all.deb` 和所需项目运行时包。
 
 ## NPU 运行库和离线演示
 
